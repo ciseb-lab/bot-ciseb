@@ -104,16 +104,13 @@ export const DinovLogo: React.FC<DinovLogoProps> = ({
       {/* Subtitle in ARIAL */}
       <text
         x="321"
-        y="174"
+        y="180"
         textAnchor="middle"
         fill={subtitleColor}
-        stroke={subtitleColor}
-        strokeWidth="0.6"
-        paintOrder="stroke fill"
         fontFamily={arialFont}
-        fontSize="22.5"
-        fontWeight="900"
-        letterSpacing="0.3"
+        fontSize="28"
+        fontWeight="700"
+        letterSpacing="1.8"
       >
         DIRETORIA DE INOVAÇÃO
       </text>

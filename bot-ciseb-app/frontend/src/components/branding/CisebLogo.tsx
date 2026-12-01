@@ -104,32 +104,26 @@ export const CisebLogo: React.FC<CisebLogoProps> = ({
       {/* Subtitles in ARIAL */}
       <text
         x="321"
-        y="174"
+        y="178"
         textAnchor="middle"
         fill={subtitleColor}
-        stroke={subtitleColor}
-        strokeWidth="0.6"
-        paintOrder="stroke fill"
         fontFamily={arialFont}
-        fontSize="22.5"
-        fontWeight="900"
-        letterSpacing="0.3"
+        fontSize="26.5"
+        fontWeight="700"
+        letterSpacing="1.2"
       >
         CENTRO DE INOVAÇÃO E SUSTENTABILIDADE
       </text>
 
       <text
         x="322"
-        y="202"
+        y="210"
         textAnchor="middle"
         fill={subtitleColor}
-        stroke={subtitleColor}
-        strokeWidth="0.6"
-        paintOrder="stroke fill"
         fontFamily={arialFont}
-        fontSize="22.5"
-        fontWeight="900"
-        letterSpacing="0.5"
+        fontSize="26.5"
+        fontWeight="700"
+        letterSpacing="1.8"
       >
         DA EDUCAÇÃO BÁSICA
       </text>
