@@ -4,6 +4,8 @@ import { downloadApiFile } from '../../utils/api.ts';
 import { CurriculumSkill } from '../../../../shared/curriculumData.ts';
 import { PromptComposer } from '../ui/prompt-composer.tsx';
 import { ThemeToggleButton2 } from '../ui/theme-toggle.tsx';
+import { CisebLogo } from '../branding/CisebLogo.tsx';
+import { DinovLogo } from '../branding/DinovLogo.tsx';
 import { MarkdownText } from './MarkdownText.tsx';
 
 const LOADING_STAGGER_SEC = 0.044;
@@ -136,26 +138,22 @@ export const ChatView: React.FC<ChatViewProps> = ({
             </button>
           )}
           <div className="flex min-w-0 items-center gap-2 xs:gap-3 sm:gap-5">
-            <img
-              src="/assets/dinov-logo-dark.svg"
-              alt="DINOV — Diretoria de Inovação"
-              className="h-8 w-auto max-w-[105px] object-contain xs:h-10 xs:max-w-[130px] sm:h-14 sm:max-w-none md:h-16 dark:hidden"
+            <DinovLogo
+              variant="dark"
+              className="h-8 w-auto max-w-[105px] xs:h-10 xs:max-w-[130px] sm:h-14 sm:max-w-none md:h-16 dark:hidden"
             />
-            <img
-              src="/assets/dinov-logo-light.svg"
-              alt="DINOV — Diretoria de Inovação"
-              className="hidden h-8 w-auto max-w-[105px] object-contain xs:h-10 xs:max-w-[130px] sm:h-14 sm:max-w-none md:h-16 dark:block"
+            <DinovLogo
+              variant="light"
+              className="hidden h-8 w-auto max-w-[105px] xs:h-10 xs:max-w-[130px] sm:h-14 sm:max-w-none md:h-16 dark:block"
             />
             <span className="-mt-0.5 h-6 w-px shrink-0 bg-slate-200 xs:h-7 sm:-mt-1 sm:h-10 dark:bg-slate-700" aria-hidden="true" />
-            <img
-              src="/assets/ciseb-logo-dark.svg"
-              alt="CISEB — Centro de Inovação e Sustentabilidade da Educação Básica"
-              className="h-8 w-auto max-w-[105px] object-contain xs:h-10 xs:max-w-[130px] sm:h-14 sm:max-w-none md:h-16 dark:hidden"
+            <CisebLogo
+              variant="dark"
+              className="h-8 w-auto max-w-[105px] xs:h-10 xs:max-w-[130px] sm:h-14 sm:max-w-none md:h-16 dark:hidden"
             />
-            <img
-              src="/assets/ciseb-logo-light.svg"
-              alt="CISEB — Centro de Inovação e Sustentabilidade da Educação Básica"
-              className="hidden h-8 w-auto max-w-[105px] object-contain xs:h-10 xs:max-w-[130px] sm:h-14 sm:max-w-none md:h-16 dark:block"
+            <CisebLogo
+              variant="light"
+              className="hidden h-8 w-auto max-w-[105px] xs:h-10 xs:max-w-[130px] sm:h-14 sm:max-w-none md:h-16 dark:block"
             />
           </div>
         </div>

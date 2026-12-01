@@ -2,6 +2,8 @@ import { AlertCircle, ChevronLeft, ChevronRight, LoaderCircle, ShieldCheck } fro
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useState } from 'react';
 import { useAuth } from '../../auth/AuthContext.tsx';
+import { CisebLogo } from '../branding/CisebLogo.tsx';
+import { DinovLogo } from '../branding/DinovLogo.tsx';
 
 type AuthError = Error & { code?: string };
 
@@ -167,16 +169,14 @@ export function LoginScreen() {
       >
         <div className="relative z-10">
           <div className="flex flex-wrap items-center justify-center gap-3 xs:gap-5 sm:gap-6">
-            <img
-              src="/assets/dinov-logo-light.svg"
-              alt="DINOV — Diretoria de Inovação"
-              className="h-12 w-auto max-w-[130px] object-contain xs:h-14 xs:max-w-full sm:h-20 lg:h-24"
+            <DinovLogo
+              variant="light"
+              className="h-12 w-auto max-w-[130px] xs:h-14 xs:max-w-full sm:h-20 lg:h-24"
             />
             <span className="hidden h-10 w-px bg-white/25 xs:block sm:h-14 lg:h-16" aria-hidden="true" />
-            <img
-              src="/assets/ciseb-logo-light.svg"
-              alt="CISEB — Centro de Inovação e Sustentabilidade da Educação Básica"
-              className="h-12 w-auto max-w-[130px] object-contain xs:h-14 xs:max-w-full sm:h-20 lg:h-24"
+            <CisebLogo
+              variant="light"
+              className="h-12 w-auto max-w-[130px] xs:h-14 xs:max-w-full sm:h-20 lg:h-24"
             />
           </div>
           <p className="mt-4 text-[10px] font-bold uppercase tracking-[0.18em] text-[#9bdcff] sm:mt-5 sm:text-[11px] sm:tracking-[0.2em]">

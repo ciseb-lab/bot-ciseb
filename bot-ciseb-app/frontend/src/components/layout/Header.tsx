@@ -1,4 +1,5 @@
 import React from 'react';
+import { CisebLogo } from '../branding/CisebLogo.tsx';
 
 interface HeaderProps {
   activeTab: 'chat' | 'browser' | 'wizard' | 'about';
@@ -28,12 +29,9 @@ export const Header: React.FC<HeaderProps> = ({ activeTab, setActiveTab, onReset
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-3 py-2.5 sm:gap-6 sm:px-6 md:px-8 md:py-3">
         {/* Zone 1: Brand Wordmark with CISEB Logo */}
         <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-          <img
-            src="/assets/ciseb-logo-light.svg"
-            alt="CISEB - Centro de Inovação e Sustentabilidade da Educação Básica"
-            className="h-8 w-auto max-w-[140px] object-contain xs:max-w-[170px] sm:h-10 sm:max-w-[210px]"
-            width={210}
-            height={48}
+          <CisebLogo
+            variant="light"
+            className="h-8 w-auto max-w-[140px] xs:max-w-[170px] sm:h-10 sm:max-w-[210px]"
           />
         </div>
 
