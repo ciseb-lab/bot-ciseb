@@ -30,6 +30,7 @@ import {
 
 interface QuickPlanWizardProps {
   onSubmitToChat: (query: string, planning?: StructuredPlanningInput) => void;
+  onClose?: () => void;
   isAdmin?: boolean;
   userEmail?: string;
 }
@@ -245,6 +246,7 @@ function toggleMulti(list: string[], value: string): string[] {
 
 export const QuickPlanWizard: React.FC<QuickPlanWizardProps> = ({
   onSubmitToChat,
+  onClose,
   isAdmin = false,
   userEmail = '',
 }) => {
@@ -308,9 +310,9 @@ export const QuickPlanWizard: React.FC<QuickPlanWizardProps> = ({
         },
         userEmail,
       );
-      setConfigNotice({ type: 'success', text: 'Opções salvas no Firebase com sucesso.' });
+      setConfigNotice({ type: 'success', text: 'Opções salvas com sucesso.' });
     } catch {
-      setConfigNotice({ type: 'error', text: 'Não foi possível salvar no Firebase. Verifique as regras e a conexão.' });
+      setConfigNotice({ type: 'error', text: 'Não foi possível salvar. Verifique as permissões e a conexão.' });
     } finally {
       setIsSavingConfig(false);
     }
@@ -539,15 +541,12 @@ export const QuickPlanWizard: React.FC<QuickPlanWizardProps> = ({
   };
 
   return (
-    <div className="flex h-dvh w-full flex-col overflow-hidden bg-white dark:bg-slate-900">
+    <div className="flex max-h-[90dvh] w-full items-stretch justify-center gap-4">
+      <div className={`flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-[6px] border border-slate-200 bg-white shadow-2xl transition-all dark:border-slate-800 dark:bg-slate-900 ${isAdmin && isEditingConfig ? 'min-w-0 flex-1 max-w-4xl' : 'max-w-5xl'}`}>
       {/* Cabeçalho fixo com indicador discreto de progresso */}
-      <div className="shrink-0 border-b border-slate-100 px-3.5 py-3 pr-12 xs:px-5 sm:px-7 sm:py-4 dark:border-slate-800">
+      <div className="shrink-0 border-b border-slate-100 px-3.5 py-3 xs:px-5 sm:px-7 sm:py-4 dark:border-slate-800">
         <div className="mx-auto w-full max-w-4xl">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-[#E0F2FE] px-2.5 py-0.5 text-[11px] font-semibold text-[#005BAC] dark:bg-[#005BAC]/30 dark:text-[#9bdcff]">
-            <Sparkles className="h-3 w-3 shrink-0" aria-hidden="true" />
-            <span className="truncate">Roteiro guiado · Planejamento Inteligente</span>
-          </div>
+          <div className="flex flex-wrap items-center justify-end gap-2">
           <div className="flex items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400" aria-live="polite">
             {isAdmin && (
               <button
@@ -578,6 +577,16 @@ export const QuickPlanWizard: React.FC<QuickPlanWizardProps> = ({
                 />
               ))}
             </div>
+            {onClose && (
+              <button
+                type="button"
+                onClick={onClose}
+                className="ml-1 flex h-8 w-8 cursor-pointer items-center justify-center rounded-[4px] text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005BAC] dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
+                aria-label="Fechar estruturador"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            )}
           </div>
         </div>
 
@@ -589,379 +598,6 @@ export const QuickPlanWizard: React.FC<QuickPlanWizardProps> = ({
         </p>
         </div>
       </div>
-
-      {/* Aba Flutuante Tela Cheia Minimalista de Edição Admin (Firebase) */}
-      {isAdmin && isEditingConfig && (
-        <aside
-          aria-label="Edição de opções do roteiro"
-          className="fixed inset-0 z-50 flex flex-col overflow-hidden bg-white dark:bg-slate-900"
-        >
-          <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3 dark:border-slate-800">
-            <div className="mx-auto flex w-full max-w-3xl items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Settings2 className="h-3.5 w-3.5 text-[#005BAC] dark:text-[#00AAFF]" aria-hidden="true" />
-                <span className="text-xs font-bold text-slate-800 dark:text-slate-100">Editar opções</span>
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsEditingConfig(false)}
-                aria-label="Fechar aba de edição"
-                className="cursor-pointer rounded-[4px] p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
-              >
-                <X className="h-4 w-4" aria-hidden="true" />
-              </button>
-            </div>
-          </div>
-
-          <div className="border-b border-slate-100 bg-slate-50/70 p-1 dark:border-slate-800 dark:bg-slate-950/60">
-            <div className="mx-auto grid w-full max-w-3xl grid-cols-4 text-[11px] font-medium">
-            {[
-              { id: 'b1' as const, label: 'Bloco 1' },
-              { id: 'b2' as const, label: 'Bloco 2' },
-              { id: 'b3' as const, label: 'Bloco 3' },
-              { id: 'b4' as const, label: 'Bloco 4' },
-            ].map(tab => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setAdminTab(tab.id)}
-                className={`cursor-pointer rounded-[4px] py-1.5 text-center transition ${
-                  adminTab === tab.id
-                    ? 'bg-white font-semibold text-[#005BAC] shadow-2xs dark:bg-slate-800 dark:text-[#00AAFF]'
-                    : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
-            </div>
-          </div>
-
-          <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6">
-            <div className="mx-auto grid w-full max-w-5xl grid-cols-1 gap-6 lg:grid-cols-[1fr_300px]">
-              <div className="min-w-0 space-y-4">
-            {configNotice && (
-              <p
-                role="status"
-                className={`rounded-[4px] px-2.5 py-2 text-[11px] font-medium ${
-                  configNotice.type === 'success'
-                    ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300'
-                    : 'bg-rose-50 text-rose-800 dark:bg-rose-950/50 dark:text-rose-300'
-                }`}
-              >
-                {configNotice.text}
-              </p>
-            )}
-
-            {adminTab === 'b1' && (
-              <>
-                <p className="rounded-[4px] border border-slate-200/80 bg-slate-50 px-3 py-2 text-xs text-slate-600 dark:border-slate-800 dark:bg-slate-950/60 dark:text-slate-300">
-                  <strong className="font-bold text-slate-800 dark:text-slate-100">Como editar o Bloco 1:</strong> adicione ou remova <strong>Trilhas Formativas</strong> e <strong>Componentes</strong> por área. Ao concluir, clique em <strong>Salvar alterações</strong> no rodapé.
-                </p>
-                {/* Trilhas Formativas */}
-                <div>
-                  <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Trilhas Formativas</p>
-                  <div className="mb-2 flex flex-wrap gap-1">
-                    {formativeTrails.map(trail => (
-                      <span
-                        key={trail}
-                        className="inline-flex items-center gap-1 rounded-[4px] border border-slate-200/80 bg-slate-50 px-2 py-0.5 text-[11px] text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
-                      >
-                        <span>{trail}</span>
-                        <button
-                          type="button"
-                          onClick={() => handleRemoveTrail(trail)}
-                          aria-label={`Remover trilha ${trail}`}
-                          className="cursor-pointer text-slate-400 hover:text-rose-600"
-                        >
-                          <X className="h-3 w-3" aria-hidden="true" />
-                        </button>
-                      </span>
-                    ))}
-                  </div>
-                  <div className="flex gap-1.5">
-                    <input
-                      type="text"
-                      value={newTrailInput}
-                      onChange={event => setNewTrailInput(event.target.value)}
-                      onKeyDown={event => {
-                        if (event.key === 'Enter') {
-                          event.preventDefault();
-                          handleAddTrail();
-                        }
-                      }}
-                      placeholder="Nova trilha…"
-                      className="min-w-0 flex-1 rounded-[4px] border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs text-slate-800 outline-none focus:border-[#005BAC] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-                    />
-                    <button
-                      type="button"
-                      onClick={handleAddTrail}
-                      aria-label="Adicionar trilha"
-                      className="inline-flex cursor-pointer items-center justify-center rounded-[4px] bg-[#E0F2FE] px-2.5 py-1.5 text-xs font-semibold text-[#005BAC] hover:bg-[#cdeafe] dark:bg-[#005BAC]/30 dark:text-[#9bdcff]"
-                    >
-                      <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                    </button>
-                  </div>
-                </div>
-
-                {/* Componentes por Área */}
-                <div className="border-t border-slate-100 pt-3 dark:border-slate-800">
-                  <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Componentes por Área</p>
-                  <div className="space-y-2.5">
-                    {knowledgeAreas.map(area => (
-                      <div key={area.id} className="rounded-[4px] border border-slate-200/80 bg-slate-50/50 p-2.5 dark:border-slate-800 dark:bg-slate-950/50">
-                        <p className="mb-1.5 text-[11px] font-semibold text-slate-700 dark:text-slate-200">{area.label}</p>
-                        <div className="mb-1.5 flex flex-wrap gap-1">
-                          {area.components.map(comp => (
-                            <span
-                              key={comp}
-                              className="inline-flex items-center gap-1 rounded-[4px] border border-slate-200/80 bg-white px-2 py-0.5 text-[11px] text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
-                            >
-                              <span>{comp}</span>
-                              <button
-                                type="button"
-                                onClick={() => handleRemoveComponent(area.id, comp)}
-                                aria-label={`Remover componente ${comp}`}
-                                className="cursor-pointer text-slate-400 hover:text-rose-600"
-                              >
-                                <Trash2 className="h-2.5 w-2.5" aria-hidden="true" />
-                              </button>
-                            </span>
-                          ))}
-                        </div>
-                        <div className="flex gap-1">
-                          <input
-                            type="text"
-                            value={newComponentInputs[area.id] || ''}
-                            onChange={event => setNewComponentInputs(prev => ({ ...prev, [area.id]: event.target.value }))}
-                            onKeyDown={event => {
-                              if (event.key === 'Enter') {
-                                event.preventDefault();
-                                handleAddComponent(area.id);
-                              }
-                            }}
-                            placeholder="Novo componente…"
-                            className="min-w-0 flex-1 rounded-[4px] border border-slate-200 bg-white px-2 py-1 text-[11px] text-slate-800 outline-none focus:border-[#005BAC] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-                          />
-                          <button
-                            type="button"
-                            onClick={() => handleAddComponent(area.id)}
-                            aria-label={`Adicionar componente em ${area.label}`}
-                            className="cursor-pointer rounded-[4px] bg-[#E0F2FE] px-2 py-1 text-[11px] font-semibold text-[#005BAC] hover:bg-[#cdeafe] dark:bg-[#005BAC]/30 dark:text-[#9bdcff]"
-                          >
-                            <Plus className="h-3 w-3" aria-hidden="true" />
-                          </button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </>
-            )}
-
-            {adminTab === 'b2' && (
-              <div>
-                <p className="mb-3 rounded-[4px] border border-slate-200/80 bg-slate-50 px-3 py-2 text-xs text-slate-600 dark:border-slate-800 dark:bg-slate-950/60 dark:text-slate-300">
-                  <strong className="font-bold text-slate-800 dark:text-slate-100">Como editar o Bloco 2:</strong> gerencie as <strong>Modalidades Específicas</strong> exibidas ao formador (ex.: EJA, Multisseriado). Clique em <strong>Salvar alterações</strong> para publicar.
-                </p>
-                <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Modalidades Específicas</p>
-                <div className="mb-2.5 flex flex-wrap gap-1">
-                  {modalities.map(mod => (
-                    <span
-                      key={mod}
-                      className="inline-flex items-center gap-1 rounded-[4px] border border-slate-200/80 bg-slate-50 px-2 py-0.5 text-[11px] text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
-                    >
-                      <span>{mod}</span>
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveModality(mod)}
-                        aria-label={`Remover modalidade ${mod}`}
-                        className="cursor-pointer text-slate-400 hover:text-rose-600"
-                      >
-                        <X className="h-3 w-3" aria-hidden="true" />
-                      </button>
-                    </span>
-                  ))}
-                </div>
-                <div className="flex gap-1.5">
-                  <input
-                    type="text"
-                    value={newModalityInput}
-                    onChange={event => setNewModalityInput(event.target.value)}
-                    onKeyDown={event => {
-                      if (event.key === 'Enter') {
-                        event.preventDefault();
-                        handleAddModality();
-                      }
-                    }}
-                    placeholder="Nova modalidade…"
-                    className="min-w-0 flex-1 rounded-[4px] border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs text-slate-800 outline-none focus:border-[#005BAC] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-                  />
-                  <button
-                    type="button"
-                    onClick={handleAddModality}
-                    aria-label="Adicionar modalidade"
-                    className="inline-flex cursor-pointer items-center justify-center rounded-[4px] bg-[#E0F2FE] px-2.5 py-1.5 text-xs font-semibold text-[#005BAC] hover:bg-[#cdeafe] dark:bg-[#005BAC]/30 dark:text-[#9bdcff]"
-                  >
-                    <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {adminTab === 'b3' && (
-              <div className="space-y-2.5">
-                <p className="rounded-[4px] border border-slate-200/80 bg-slate-50 px-3 py-2 text-xs text-slate-600 dark:border-slate-800 dark:bg-slate-950/60 dark:text-slate-300">
-                  <strong className="font-bold text-slate-800 dark:text-slate-100">Como editar o Bloco 3:</strong> ajuste a <strong>duração</strong> e o <strong>foco</strong> de cada formato pedagógico. Clique em <strong>Salvar alterações</strong> para atualizar.
-                </p>
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Descrições dos Formatos</p>
-                {formatOptions.map(fmt => (
-                  <div key={fmt.id} className="space-y-1.5 rounded-[4px] border border-slate-200/80 bg-slate-50/50 p-2.5 dark:border-slate-800 dark:bg-slate-950/50">
-                    <p className="text-[11px] font-semibold text-slate-700 dark:text-slate-200">{fmt.title}</p>
-                    <input
-                      type="text"
-                      value={fmt.duration}
-                      onChange={event =>
-                        setFormatOptions(prev =>
-                          prev.map(item => (item.id === fmt.id ? { ...item, duration: event.target.value } : item)),
-                        )
-                      }
-                      placeholder="Duração…"
-                      className="w-full rounded-[4px] border border-slate-200 bg-white px-2 py-1 text-[11px] text-slate-800 outline-none focus:border-[#005BAC] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-                    />
-                    <input
-                      type="text"
-                      value={fmt.focus}
-                      onChange={event =>
-                        setFormatOptions(prev =>
-                          prev.map(item => (item.id === fmt.id ? { ...item, focus: event.target.value } : item)),
-                        )
-                      }
-                      placeholder="Foco…"
-                      className="w-full rounded-[4px] border border-slate-200 bg-white px-2 py-1 text-[11px] text-slate-800 outline-none focus:border-[#005BAC] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-                    />
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {adminTab === 'b4' && (
-              <div className="space-y-2.5">
-                <p className="rounded-[4px] border border-slate-200/80 bg-slate-50 px-3 py-2 text-xs text-slate-600 dark:border-slate-800 dark:bg-slate-950/60 dark:text-slate-300">
-                  <strong className="font-bold text-slate-800 dark:text-slate-100">Como editar o Bloco 4:</strong> adicione ou remova <strong>Recursos</strong> disponíveis em cada categoria da escola. Clique em <strong>Salvar alterações</strong> ao finalizar.
-                </p>
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Recursos por Categoria</p>
-                {resourceGroups.map(group => (
-                  <div key={group.groupLabel} className="rounded-[4px] border border-slate-200/80 bg-slate-50/50 p-2.5 dark:border-slate-800 dark:bg-slate-950/50">
-                    <p className="mb-1.5 text-[11px] font-semibold text-slate-700 dark:text-slate-200">{group.groupLabel}</p>
-                    <div className="mb-1.5 flex flex-wrap gap-1">
-                      {group.options.map(opt => (
-                        <span
-                          key={opt.value}
-                          className="inline-flex items-center gap-1 rounded-[4px] border border-slate-200/80 bg-white px-2 py-0.5 text-[11px] text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
-                        >
-                          <span>{opt.label}</span>
-                          <button
-                            type="button"
-                            onClick={() => handleRemoveResource(group.groupLabel, opt.label)}
-                            aria-label={`Remover recurso ${opt.label}`}
-                            className="cursor-pointer text-slate-400 hover:text-rose-600"
-                          >
-                            <Trash2 className="h-2.5 w-2.5" aria-hidden="true" />
-                          </button>
-                        </span>
-                      ))}
-                    </div>
-                    <div className="flex gap-1">
-                      <input
-                        type="text"
-                        value={newResourceInputs[group.groupLabel] || ''}
-                        onChange={event =>
-                          setNewResourceInputs(prev => ({ ...prev, [group.groupLabel]: event.target.value }))
-                        }
-                        onKeyDown={event => {
-                          if (event.key === 'Enter') {
-                            event.preventDefault();
-                            handleAddResource(group.groupLabel);
-                          }
-                        }}
-                        placeholder="Novo recurso…"
-                        className="min-w-0 flex-1 rounded-[4px] border border-slate-200 bg-white px-2 py-1 text-[11px] text-slate-800 outline-none focus:border-[#005BAC] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => handleAddResource(group.groupLabel)}
-                        aria-label={`Adicionar recurso em ${group.groupLabel}`}
-                        className="cursor-pointer rounded-[4px] bg-[#E0F2FE] px-2 py-1 text-[11px] font-semibold text-[#005BAC] hover:bg-[#cdeafe] dark:bg-[#005BAC]/30 dark:text-[#9bdcff]"
-                      >
-                        <Plus className="h-3 w-3" aria-hidden="true" />
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-              </div>
-
-              {/* Coluna Direita: Explicações e Guia Rápido */}
-              <div className="h-fit rounded-[4px] border border-slate-200/80 bg-slate-50/70 p-4 text-xs text-slate-600 lg:sticky lg:top-0 dark:border-slate-800 dark:bg-slate-950/60 dark:text-slate-300">
-                <h4 className="mb-2 text-xs font-bold uppercase tracking-wider text-[#005BAC] dark:text-[#00AAFF]">
-                  Guia do Administrador
-                </h4>
-                {adminTab === 'b1' && (
-                  <div className="space-y-2">
-                    <p><strong>Bloco 1 — Identidade Curricular:</strong></p>
-                    <p>Adicione ou remova <strong>Trilhas Formativas</strong> e <strong>Componentes</strong> dentro de cada área do conhecimento.</p>
-                  </div>
-                )}
-                {adminTab === 'b2' && (
-                  <div className="space-y-2">
-                    <p><strong>Bloco 2 — Público-Alvo:</strong></p>
-                    <p>Gerencie as <strong>Modalidades Específicas</strong> exibidas para o formador (ex.: EJA, Indígena, Quilombola, Multisseriado).</p>
-                  </div>
-                )}
-                {adminTab === 'b3' && (
-                  <div className="space-y-2">
-                    <p><strong>Bloco 3 — Estrutura Pedagógica:</strong></p>
-                    <p>Ajuste os textos de <strong>Duração</strong> e <strong>Foco</strong> de cada formato de documento para orientar melhor os professores.</p>
-                  </div>
-                )}
-                {adminTab === 'b4' && (
-                  <div className="space-y-2">
-                    <p><strong>Bloco 4 — Recursos da Escola:</strong></p>
-                    <p>Adicione ou remova opções de infraestrutura e território disponíveis nas escolas por categoria.</p>
-                  </div>
-                )}
-                <ul className="mt-4 space-y-1.5 border-t border-slate-200/80 pt-3 text-[11px] text-slate-500 dark:border-slate-800 dark:text-slate-400">
-                  <li>• Digite no campo e pressione <strong>Enter</strong> ou clique em <strong>+</strong> para adicionar.</li>
-                  <li>• Clique no <strong>×</strong> ou na lixeira para remover um item.</li>
-                  <li>• Clique em <strong>Salvar alterações</strong> no rodapé para publicar no Firebase para todos os usuários.</li>
-                </ul>
-              </div>
-            </div>
-          </div>
-
-          <div className="flex items-center justify-between gap-2 border-t border-slate-100 px-4 py-3 sm:px-6 dark:border-slate-800">
-            <button
-              type="button"
-              onClick={handleResetAdminConfig}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-[4px] border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-100 hover:text-slate-800 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
-            >
-              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-              Restaurar padrão
-            </button>
-            <button
-              type="button"
-              onClick={() => void handleSaveAdminConfig()}
-              disabled={isSavingConfig}
-              className="inline-flex cursor-pointer items-center gap-2 rounded-[4px] bg-[#005BAC] px-5 py-2.5 text-xs font-bold text-white transition hover:bg-[#004E96] disabled:opacity-60"
-            >
-              <Save className="h-3.5 w-3.5" aria-hidden="true" />
-              {isSavingConfig ? 'Salvando…' : 'Salvar alterações'}
-            </button>
-          </div>
-        </aside>
-      )}
 
       <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
         <div className="flex-1 overflow-y-auto px-3 py-3.5 xs:px-4 sm:px-6 sm:py-5">
@@ -1539,6 +1175,337 @@ export const QuickPlanWizard: React.FC<QuickPlanWizardProps> = ({
           </div>
         </div>
       </form>
+      </div>
+      {/* Bloco Flutuante Lateral de Edição Admin (lado a lado) */}
+      {isAdmin && isEditingConfig && (
+        <aside
+          aria-label="Edição de opções do roteiro"
+          className="flex max-h-[90dvh] w-full shrink-0 flex-col overflow-hidden rounded-[6px] border border-slate-200 bg-white shadow-2xl lg:w-[440px] dark:border-slate-800 dark:bg-slate-900"
+        >
+          <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3 sm:px-5 dark:border-slate-800">
+            <div className="flex items-center gap-2">
+              <Settings2 className="h-3.5 w-3.5 text-[#005BAC] dark:text-[#00AAFF]" aria-hidden="true" />
+              <span className="text-xs font-bold text-slate-800 dark:text-slate-100">Editar opções</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setIsEditingConfig(false)}
+              aria-label="Fechar aba de edição"
+              className="cursor-pointer rounded-[4px] p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
+
+          <div className="border-b border-slate-100 bg-slate-50/70 p-1 dark:border-slate-800 dark:bg-slate-950/60">
+            <div className="grid w-full grid-cols-4 text-[11px] font-medium">
+              {[
+                { id: 'b1' as const, label: 'Bloco 1' },
+                { id: 'b2' as const, label: 'Bloco 2' },
+                { id: 'b3' as const, label: 'Bloco 3' },
+                { id: 'b4' as const, label: 'Bloco 4' },
+              ].map(tab => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setAdminTab(tab.id)}
+                  className={`cursor-pointer rounded-[4px] py-1.5 text-center transition ${
+                    adminTab === tab.id
+                      ? 'bg-white font-semibold text-[#005BAC] shadow-2xs dark:bg-slate-800 dark:text-[#00AAFF]'
+                      : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-5">
+            <div className="space-y-4">
+              {configNotice && (
+                <p
+                  role="status"
+                  className={`rounded-[4px] px-2.5 py-2 text-[11px] font-medium ${
+                    configNotice.type === 'success'
+                      ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300'
+                      : 'bg-rose-50 text-rose-800 dark:bg-rose-950/50 dark:text-rose-300'
+                  }`}
+                >
+                  {configNotice.text}
+                </p>
+              )}
+
+              {adminTab === 'b1' && (
+                <>
+                  <div className="rounded-[4px] border-l-2 border-[#005BAC] bg-slate-50 px-3 py-2 text-xs text-slate-600 dark:border-[#00AAFF] dark:bg-slate-800/60 dark:text-slate-300">
+                    <strong className="font-semibold text-slate-800 dark:text-slate-100">Como editar o Bloco 1:</strong> adicione ou remova <strong>Trilhas Formativas</strong> e <strong>Componentes</strong> por área. Ao concluir, clique em <strong>Salvar alterações</strong> no rodapé.
+                  </div>
+                  <div>
+                    <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Trilhas Formativas</p>
+                    <div className="mb-2 flex flex-wrap gap-1">
+                      {formativeTrails.map(trail => (
+                        <span
+                          key={trail}
+                          className="inline-flex items-center gap-1 rounded-[4px] border border-slate-200/80 bg-slate-50 px-2 py-0.5 text-[11px] text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                        >
+                          <span>{trail}</span>
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveTrail(trail)}
+                            aria-label={`Remover trilha ${trail}`}
+                            className="cursor-pointer text-slate-400 hover:text-rose-600"
+                          >
+                            <X className="h-3 w-3" aria-hidden="true" />
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                    <div className="flex gap-1.5">
+                      <input
+                        type="text"
+                        value={newTrailInput}
+                        onChange={event => setNewTrailInput(event.target.value)}
+                        onKeyDown={event => {
+                          if (event.key === 'Enter') {
+                            event.preventDefault();
+                            handleAddTrail();
+                          }
+                        }}
+                        placeholder="Nova trilha…"
+                        className="min-w-0 flex-1 rounded-[4px] border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs text-slate-800 outline-none focus:border-[#005BAC] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                      />
+                      <button
+                        type="button"
+                        onClick={handleAddTrail}
+                        aria-label="Adicionar trilha"
+                        className="inline-flex cursor-pointer items-center justify-center rounded-[4px] bg-[#E0F2FE] px-2.5 py-1.5 text-xs font-semibold text-[#005BAC] hover:bg-[#cdeafe] dark:bg-[#005BAC]/30 dark:text-[#9bdcff]"
+                      >
+                        <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="border-t border-slate-100 pt-3 dark:border-slate-800">
+                    <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Componentes por Área</p>
+                    <div className="space-y-2.5">
+                      {knowledgeAreas.map(area => (
+                        <div key={area.id} className="rounded-[4px] border border-slate-200/80 bg-slate-50/50 p-2.5 dark:border-slate-800 dark:bg-slate-950/50">
+                          <p className="mb-1.5 text-[11px] font-semibold text-slate-700 dark:text-slate-200">{area.label}</p>
+                          <div className="mb-1.5 flex flex-wrap gap-1">
+                            {area.components.map(comp => (
+                              <span
+                                key={comp}
+                                className="inline-flex items-center gap-1 rounded-[4px] border border-slate-200/80 bg-white px-2 py-0.5 text-[11px] text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                              >
+                                <span>{comp}</span>
+                                <button
+                                  type="button"
+                                  onClick={() => handleRemoveComponent(area.id, comp)}
+                                  aria-label={`Remover componente ${comp}`}
+                                  className="cursor-pointer text-slate-400 hover:text-rose-600"
+                                >
+                                  <Trash2 className="h-2.5 w-2.5" aria-hidden="true" />
+                                </button>
+                              </span>
+                            ))}
+                          </div>
+                          <div className="flex gap-1">
+                            <input
+                              type="text"
+                              value={newComponentInputs[area.id] || ''}
+                              onChange={event => setNewComponentInputs(prev => ({ ...prev, [area.id]: event.target.value }))}
+                              onKeyDown={event => {
+                                if (event.key === 'Enter') {
+                                  event.preventDefault();
+                                  handleAddComponent(area.id);
+                                }
+                              }}
+                              placeholder="Novo componente…"
+                              className="min-w-0 flex-1 rounded-[4px] border border-slate-200 bg-white px-2 py-1 text-[11px] text-slate-800 outline-none focus:border-[#005BAC] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => handleAddComponent(area.id)}
+                              aria-label={`Adicionar componente em ${area.label}`}
+                              className="cursor-pointer rounded-[4px] bg-[#E0F2FE] px-2 py-1 text-[11px] font-semibold text-[#005BAC] hover:bg-[#cdeafe] dark:bg-[#005BAC]/30 dark:text-[#9bdcff]"
+                            >
+                              <Plus className="h-3 w-3" aria-hidden="true" />
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </>
+              )}
+
+              {adminTab === 'b2' && (
+                <div>
+                  <div className="mb-3 rounded-[4px] border-l-2 border-[#005BAC] bg-slate-50 px-3 py-2 text-xs text-slate-600 dark:border-[#00AAFF] dark:bg-slate-800/60 dark:text-slate-300">
+                    <strong className="font-semibold text-slate-800 dark:text-slate-100">Como editar o Bloco 2:</strong> gerencie as <strong>Modalidades Específicas</strong> exibidas para o formador (ex.: EJA, Indígena, Quilombola). Clique em <strong>Salvar alterações</strong> ao concluir.
+                  </div>
+                  <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Modalidades Específicas</p>
+                  <div className="mb-2.5 flex flex-wrap gap-1">
+                    {modalities.map(mod => (
+                      <span
+                        key={mod}
+                        className="inline-flex items-center gap-1 rounded-[4px] border border-slate-200/80 bg-slate-50 px-2 py-0.5 text-[11px] text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                      >
+                        <span>{mod}</span>
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveModality(mod)}
+                          aria-label={`Remover modalidade ${mod}`}
+                          className="cursor-pointer text-slate-400 hover:text-rose-600"
+                        >
+                          <X className="h-3 w-3" aria-hidden="true" />
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                  <div className="flex gap-1.5">
+                    <input
+                      type="text"
+                      value={newModalityInput}
+                      onChange={event => setNewModalityInput(event.target.value)}
+                      onKeyDown={event => {
+                        if (event.key === 'Enter') {
+                          event.preventDefault();
+                          handleAddModality();
+                        }
+                      }}
+                      placeholder="Nova modalidade…"
+                      className="min-w-0 flex-1 rounded-[4px] border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs text-slate-800 outline-none focus:border-[#005BAC] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleAddModality}
+                      aria-label="Adicionar modalidade"
+                      className="inline-flex cursor-pointer items-center justify-center rounded-[4px] bg-[#E0F2FE] px-2.5 py-1.5 text-xs font-semibold text-[#005BAC] hover:bg-[#cdeafe] dark:bg-[#005BAC]/30 dark:text-[#9bdcff]"
+                    >
+                      <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {adminTab === 'b3' && (
+                <div className="space-y-2.5">
+                  <div className="rounded-[4px] border-l-2 border-[#005BAC] bg-slate-50 px-3 py-2 text-xs text-slate-600 dark:border-[#00AAFF] dark:bg-slate-800/60 dark:text-slate-300">
+                    <strong className="font-semibold text-slate-800 dark:text-slate-100">Como editar o Bloco 3:</strong> ajuste a <strong>Duração</strong> e o <strong>Foco</strong> de cada formato de documento para orientar melhor os professores. Clique em <strong>Salvar alterações</strong> ao concluir.
+                  </div>
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Descrições dos Formatos</p>
+                  {formatOptions.map(fmt => (
+                    <div key={fmt.id} className="space-y-1.5 rounded-[4px] border border-slate-200/80 bg-slate-50/50 p-2.5 dark:border-slate-800 dark:bg-slate-950/50">
+                      <p className="text-[11px] font-semibold text-slate-700 dark:text-slate-200">{fmt.title}</p>
+                      <input
+                        type="text"
+                        value={fmt.duration}
+                        onChange={event =>
+                          setFormatOptions(prev =>
+                            prev.map(item => (item.id === fmt.id ? { ...item, duration: event.target.value } : item)),
+                          )
+                        }
+                        placeholder="Duração…"
+                        className="w-full rounded-[4px] border border-slate-200 bg-white px-2 py-1 text-[11px] text-slate-800 outline-none focus:border-[#005BAC] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                      />
+                      <input
+                        type="text"
+                        value={fmt.focus}
+                        onChange={event =>
+                          setFormatOptions(prev =>
+                            prev.map(item => (item.id === fmt.id ? { ...item, focus: event.target.value } : item)),
+                          )
+                        }
+                        placeholder="Foco…"
+                        className="w-full rounded-[4px] border border-slate-200 bg-white px-2 py-1 text-[11px] text-slate-800 outline-none focus:border-[#005BAC] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                      />
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {adminTab === 'b4' && (
+                <div className="space-y-2.5">
+                  <div className="rounded-[4px] border-l-2 border-[#005BAC] bg-slate-50 px-3 py-2 text-xs text-slate-600 dark:border-[#00AAFF] dark:bg-slate-800/60 dark:text-slate-300">
+                    <strong className="font-semibold text-slate-800 dark:text-slate-100">Como editar o Bloco 4:</strong> adicione ou remova <strong>Recursos</strong> disponíveis nas escolas por categoria. Clique em <strong>Salvar alterações</strong> no rodapé para publicar.
+                  </div>
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Recursos por Categoria</p>
+                  {resourceGroups.map(group => (
+                    <div key={group.groupLabel} className="rounded-[4px] border border-slate-200/80 bg-slate-50/50 p-2.5 dark:border-slate-800 dark:bg-slate-950/50">
+                      <p className="mb-1.5 text-[11px] font-semibold text-slate-700 dark:text-slate-200">{group.groupLabel}</p>
+                      <div className="mb-1.5 flex flex-wrap gap-1">
+                        {group.options.map(opt => (
+                          <span
+                            key={opt.value}
+                            className="inline-flex items-center gap-1 rounded-[4px] border border-slate-200/80 bg-white px-2 py-0.5 text-[11px] text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                          >
+                            <span>{opt.label}</span>
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveResource(group.groupLabel, opt.label)}
+                              aria-label={`Remover recurso ${opt.label}`}
+                              className="cursor-pointer text-slate-400 hover:text-rose-600"
+                            >
+                              <Trash2 className="h-2.5 w-2.5" aria-hidden="true" />
+                            </button>
+                          </span>
+                        ))}
+                      </div>
+                      <div className="flex gap-1">
+                        <input
+                          type="text"
+                          value={newResourceInputs[group.groupLabel] || ''}
+                          onChange={event =>
+                            setNewResourceInputs(prev => ({ ...prev, [group.groupLabel]: event.target.value }))
+                          }
+                          onKeyDown={event => {
+                            if (event.key === 'Enter') {
+                              event.preventDefault();
+                              handleAddResource(group.groupLabel);
+                            }
+                          }}
+                          placeholder="Novo recurso…"
+                          className="min-w-0 flex-1 rounded-[4px] border border-slate-200 bg-white px-2 py-1 text-[11px] text-slate-800 outline-none focus:border-[#005BAC] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => handleAddResource(group.groupLabel)}
+                          aria-label={`Adicionar recurso em ${group.groupLabel}`}
+                          className="cursor-pointer rounded-[4px] bg-[#E0F2FE] px-2 py-1 text-[11px] font-semibold text-[#005BAC] hover:bg-[#cdeafe] dark:bg-[#005BAC]/30 dark:text-[#9bdcff]"
+                        >
+                          <Plus className="h-3 w-3" aria-hidden="true" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between gap-2 border-t border-slate-100 px-4 py-3 sm:px-5 dark:border-slate-800">
+            <button
+              type="button"
+              onClick={handleResetAdminConfig}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-[4px] border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-100 hover:text-slate-800 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+            >
+              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+              Restaurar padrão
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleSaveAdminConfig()}
+              disabled={isSavingConfig}
+              className="inline-flex cursor-pointer items-center gap-2 rounded-[4px] bg-[#005BAC] px-5 py-2.5 text-xs font-bold text-white transition hover:bg-[#004E96] disabled:opacity-60"
+            >
+              <Save className="h-3.5 w-3.5" aria-hidden="true" />
+              {isSavingConfig ? 'Salvando…' : 'Salvar alterações'}
+            </button>
+          </div>
+        </aside>
+      )}
     </div>
   );
 };
