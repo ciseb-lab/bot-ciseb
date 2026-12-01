@@ -1,15 +1,43 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    function hasInstitutionalIdentity(userId) {
+    function isVerifiedInstitutionalUser() {
       return request.auth != null
-        && request.auth.uid == userId
         && request.auth.token.email_verified == true
         && request.auth.token.firebase.sign_in_provider == 'google.com'
         && request.auth.token.email is string
         && request.auth.token.email.matches(
           '(?i)^[^@]+@(escola[.]seduc[.]pa[.]gov[.]br|seduc[.]pa[.]gov[.]br)$'
         );
+    }
+
+    function isPlanningWizardAdmin() {
+      return isVerifiedInstitutionalUser()
+        && request.auth.token.email.lower() in [
+          'kevin.santos@seduc.pa.gov.br',
+          'rafael.herdy@seduc.pa.gov.br',
+          'fabianne.luz@seduc.pa.gov.br',
+          'lygia.ferreira@seduc.pa.gov.br',
+          'ciseb.adm@escola.seduc.pa.gov.br'
+        ];
+    }
+
+    function validPlanningWizardConfig(data) {
+      return data.keys().hasOnly(['knowledgeAreas', 'formativeTrails', 'updatedAt', 'updatedBy'])
+        && data.keys().hasAll(['knowledgeAreas', 'formativeTrails', 'updatedAt', 'updatedBy'])
+        && data.knowledgeAreas is list
+        && data.knowledgeAreas.size() <= 200
+        && data.formativeTrails is list
+        && data.formativeTrails.size() <= 200
+        && data.updatedBy is string
+        && data.updatedBy.size() > 0
+        && data.updatedBy.size() <= 254
+        && data.updatedAt == request.time;
+    }
+
+    function hasInstitutionalIdentity(userId) {
+      return isVerifiedInstitutionalUser()
+        && request.auth.uid == userId;
     }
 
     function validGroundedDocument(reference) {
@@ -92,6 +120,14 @@ service cloud.firestore {
           && getAfter(/databases/$(database)/documents/users/$(userId)/conversations/$(conversationId)).data.messageCount > request.resource.data.sequence;
         allow update: if false;
       }
+    }
+
+    match /config/{docId} {
+      allow read: if isVerifiedInstitutionalUser();
+      allow create, update: if docId == 'planningWizard'
+        && isPlanningWizardAdmin()
+        && validPlanningWizardConfig(request.resource.data);
+      allow delete: if false;
     }
 
     match /rateLimitCounters/{counterId} {

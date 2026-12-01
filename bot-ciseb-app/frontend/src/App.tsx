@@ -8,6 +8,7 @@ import { LoginScreen } from './components/auth/LoginScreen.tsx';
 import { Sidebar, ChatSession } from './components/chat/Sidebar.tsx';
 import type { GroundedDocumentReference, Message } from './components/chat/ChatView.tsx';
 import { CurriculumSkill } from '../../shared/curriculumData.ts';
+import { isAdminEmail } from '../../shared/authPolicy.ts';
 import type { StructuredPlanningInput } from '../../shared/planningSchema.ts';
 import { useModalFocus } from './hooks/useModalFocus.ts';
 import { LogoEditor } from './components/branding/LogoEditor.tsx';
@@ -539,10 +540,14 @@ function AuthenticatedApp({ user }: { user: User }) {
               >
                 <X className="h-5 w-5" />
               </button>
-              <QuickPlanWizard onSubmitToChat={(query, planning) => {
-                setIsPlanBuilderOpen(false);
-                void handleSendMessage(query, planning);
-              }} />
+              <QuickPlanWizard
+                isAdmin={isAdminEmail(user.email || '')}
+                userEmail={user.email || ''}
+                onSubmitToChat={(query, planning) => {
+                  setIsPlanBuilderOpen(false);
+                  void handleSendMessage(query, planning);
+                }}
+              />
             </div>
           </div>
         </Suspense>

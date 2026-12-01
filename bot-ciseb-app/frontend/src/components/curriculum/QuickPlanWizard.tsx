@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
@@ -9,16 +9,28 @@ import {
   Info,
   Layers,
   MapPin,
+  Plus,
+  RotateCcw,
+  Save,
+  Settings2,
   Sparkles,
+  Trash2,
   Users,
+  X,
 } from 'lucide-react';
 import type {
   PlanningDocumentFormat,
   StructuredPlanningInput,
 } from '../../../../shared/planningSchema.ts';
+import {
+  loadPlanningWizardConfig,
+  savePlanningWizardConfig,
+} from '../../data/planningConfigStore.ts';
 
 interface QuickPlanWizardProps {
   onSubmitToChat: (query: string, planning?: StructuredPlanningInput) => void;
+  isAdmin?: boolean;
+  userEmail?: string;
 }
 
 interface AreaOption {
@@ -27,7 +39,7 @@ interface AreaOption {
   components: string[];
 }
 
-const KNOWLEDGE_AREAS: AreaOption[] = [
+const DEFAULT_KNOWLEDGE_AREAS: AreaOption[] = [
   {
     id: 'Linguagens',
     label: 'Linguagens',
@@ -55,11 +67,7 @@ const KNOWLEDGE_AREAS: AreaOption[] = [
   },
 ];
 
-const ALL_COMPONENTS = KNOWLEDGE_AREAS.flatMap(area =>
-  area.components.map(component => ({ label: component, areaId: area.id })),
-);
-
-const FORMATIVE_TRAILS = [
+const DEFAULT_FORMATIVE_TRAILS = [
   'Reciclagem e Resíduos Sólidos',
   'Reflorestamento e Recomposição da Vegetação Nativa',
   'Clima e Mudanças Climáticas',
@@ -234,7 +242,93 @@ function toggleMulti(list: string[], value: string): string[] {
     : [...list, value];
 }
 
-export const QuickPlanWizard: React.FC<QuickPlanWizardProps> = ({ onSubmitToChat }) => {
+export const QuickPlanWizard: React.FC<QuickPlanWizardProps> = ({
+  onSubmitToChat,
+  isAdmin = false,
+  userEmail = '',
+}) => {
+  const [knowledgeAreas, setKnowledgeAreas] = useState<AreaOption[]>(DEFAULT_KNOWLEDGE_AREAS);
+  const [formativeTrails, setFormativeTrails] = useState<string[]>(DEFAULT_FORMATIVE_TRAILS);
+  const [isEditingConfig, setIsEditingConfig] = useState(false);
+  const [isSavingConfig, setIsSavingConfig] = useState(false);
+  const [configNotice, setConfigNotice] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [newTrailInput, setNewTrailInput] = useState('');
+  const [newComponentInputs, setNewComponentInputs] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    let active = true;
+    loadPlanningWizardConfig()
+      .then(remote => {
+        if (!active || !remote) return;
+        if (remote.knowledgeAreas.length > 0) setKnowledgeAreas(remote.knowledgeAreas);
+        if (remote.formativeTrails.length > 0) setFormativeTrails(remote.formativeTrails);
+      })
+      .catch(() => {
+        // fallback silencioso para os padrões locais
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const allComponents = useMemo(
+    () => knowledgeAreas.flatMap(area => area.components.map(component => ({ label: component, areaId: area.id }))),
+    [knowledgeAreas],
+  );
+
+  const handleSaveAdminConfig = async () => {
+    if (!isAdmin || isSavingConfig) return;
+    setIsSavingConfig(true);
+    setConfigNotice(null);
+    try {
+      await savePlanningWizardConfig({ knowledgeAreas, formativeTrails }, userEmail);
+      setConfigNotice({ type: 'success', text: 'Opções salvas no Firebase com sucesso.' });
+    } catch {
+      setConfigNotice({ type: 'error', text: 'Não foi possível salvar no Firebase. Verifique as regras e a conexão.' });
+    } finally {
+      setIsSavingConfig(false);
+    }
+  };
+
+  const handleResetAdminConfig = () => {
+    setKnowledgeAreas(DEFAULT_KNOWLEDGE_AREAS);
+    setFormativeTrails(DEFAULT_FORMATIVE_TRAILS);
+    setConfigNotice(null);
+  };
+
+  const handleAddTrail = () => {
+    const trimmed = newTrailInput.trim();
+    if (!trimmed || formativeTrails.includes(trimmed)) return;
+    setFormativeTrails(prev => [...prev, trimmed]);
+    setNewTrailInput('');
+  };
+
+  const handleRemoveTrail = (trail: string) => {
+    setFormativeTrails(prev => prev.filter(item => item !== trail));
+  };
+
+  const handleAddComponent = (areaId: string) => {
+    const trimmed = (newComponentInputs[areaId] || '').trim();
+    if (!trimmed) return;
+    setKnowledgeAreas(prev =>
+      prev.map(area =>
+        area.id === areaId && !area.components.includes(trimmed)
+          ? { ...area, components: [...area.components, trimmed] }
+          : area,
+      ),
+    );
+    setNewComponentInputs(prev => ({ ...prev, [areaId]: '' }));
+  };
+
+  const handleRemoveComponent = (areaId: string, componentName: string) => {
+    setKnowledgeAreas(prev =>
+      prev.map(area =>
+        area.id === areaId
+          ? { ...area, components: area.components.filter(item => item !== componentName) }
+          : area,
+      ),
+    );
+  };
   const [selectedAreas, setSelectedAreas] = useState<string[]>([]);
   const [selectedComponents, setSelectedComponents] = useState<string[]>([]);
   const [showAllComponentAreas, setShowAllComponentAreas] = useState(false);
@@ -260,11 +354,11 @@ export const QuickPlanWizard: React.FC<QuickPlanWizardProps> = ({ onSubmitToChat
   const effectiveAreas = useMemo(() => (
     Array.from(new Set([
       ...selectedAreas,
-      ...ALL_COMPONENTS
+      ...allComponents
         .filter(item => selectedComponents.includes(item.label))
         .map(item => item.areaId),
     ]))
-  ), [selectedAreas, selectedComponents]);
+  ), [allComponents, selectedAreas, selectedComponents]);
 
   const effectiveEtapas = useMemo(() => (
     Array.from(new Set(
@@ -324,13 +418,13 @@ export const QuickPlanWizard: React.FC<QuickPlanWizardProps> = ({ onSubmitToChat
 
   const displayedAreaGroups = useMemo(() => {
     if (selectedAreas.length === 0 || showAllComponentAreas) {
-      return KNOWLEDGE_AREAS;
+      return knowledgeAreas;
     }
-    return KNOWLEDGE_AREAS.filter(
+    return knowledgeAreas.filter(
       area => selectedAreas.includes(area.id)
         || area.components.some(component => selectedComponents.includes(component)),
     );
-  }, [selectedAreas, selectedComponents, showAllComponentAreas]);
+  }, [knowledgeAreas, selectedAreas, selectedComponents, showAllComponentAreas]);
 
   const activeModalityHints = useMemo(
     () => SPECIFIC_MODALITIES.filter(modality => selectedModalities.includes(modality.id)),
@@ -390,6 +484,23 @@ export const QuickPlanWizard: React.FC<QuickPlanWizardProps> = ({ onSubmitToChat
             <Sparkles className="h-3 w-3 shrink-0" aria-hidden="true" />
             <span className="truncate">Roteiro guiado · Planejamento Inteligente</span>
           </div>
+          {isAdmin && (
+            <button
+              type="button"
+              onClick={() => {
+                setIsEditingConfig(prev => !prev);
+                setConfigNotice(null);
+              }}
+              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold transition ${
+                isEditingConfig
+                  ? 'border-[#005BAC] bg-[#005BAC] text-white dark:border-[#00AAFF] dark:bg-[#00AAFF] dark:text-slate-950'
+                  : 'border-slate-200 bg-slate-100 text-slate-700 hover:border-[#005BAC]/40 hover:text-[#005BAC] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
+              }`}
+            >
+              <Settings2 className="h-3 w-3" aria-hidden="true" />
+              <span>{isEditingConfig ? 'Fechar edição Admin' : 'Editar opções (Admin)'}</span>
+            </button>
+          )}
           <div className="flex items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400" aria-live="polite">
             <span>Progresso: <strong className="font-semibold text-[#005BAC] dark:text-[#00AAFF]">{filledBlocksCount}/4 blocos</strong></span>
             <div className="flex gap-1" aria-hidden="true">
@@ -412,6 +523,155 @@ export const QuickPlanWizard: React.FC<QuickPlanWizardProps> = ({ onSubmitToChat
           Combine componentes, trilhas, séries e recursos reais da escola para gerar propostas alinhadas à BNCC e ao DCEPA.
         </p>
       </div>
+
+      {/* Painel de Edição Admin (Firebase) */}
+      {isAdmin && isEditingConfig && (
+        <div className="border-b border-slate-200 bg-slate-50/90 px-4 py-3.5 sm:px-6 dark:border-slate-800 dark:bg-slate-950/70">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="text-xs font-bold uppercase tracking-wider text-[#005BAC] dark:text-[#00AAFF]">
+                Modo Administrador · Estrutura do Roteiro
+              </h3>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                Adicione ou remova trilhas e componentes. As alterações ficam disponíveis para todos os educadores.
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handleResetAdminConfig}
+                className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-600 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+              >
+                <RotateCcw className="h-3 w-3" aria-hidden="true" />
+                Restaurar padrão
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleSaveAdminConfig()}
+                disabled={isSavingConfig}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-[#005BAC] px-3 py-1.5 text-[11px] font-semibold text-white transition hover:bg-[#004E96] disabled:opacity-60"
+              >
+                <Save className="h-3 w-3" aria-hidden="true" />
+                {isSavingConfig ? 'Salvando…' : 'Salvar no Firebase'}
+              </button>
+            </div>
+          </div>
+
+          {configNotice && (
+            <p
+              role="status"
+              className={`mb-3 rounded-lg px-3 py-2 text-xs font-medium ${
+                configNotice.type === 'success'
+                  ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300'
+                  : 'bg-rose-50 text-rose-800 dark:bg-rose-950/50 dark:text-rose-300'
+              }`}
+            >
+              {configNotice.text}
+            </p>
+          )}
+
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            {/* Trilhas Formativas */}
+            <div className="rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
+              <p className="mb-2 text-xs font-semibold text-slate-800 dark:text-slate-100">Trilhas Formativas</p>
+              <div className="mb-2.5 flex flex-wrap gap-1.5">
+                {formativeTrails.map(trail => (
+                  <span
+                    key={trail}
+                    className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2 py-1 text-[11px] text-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                  >
+                    <span>{trail}</span>
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveTrail(trail)}
+                      aria-label={`Remover trilha ${trail}`}
+                      className="cursor-pointer rounded p-0.5 text-slate-400 hover:bg-rose-100 hover:text-rose-600 dark:hover:bg-rose-950/60"
+                    >
+                      <X className="h-3 w-3" aria-hidden="true" />
+                    </button>
+                  </span>
+                ))}
+              </div>
+              <div className="flex gap-1.5">
+                <input
+                  type="text"
+                  value={newTrailInput}
+                  onChange={event => setNewTrailInput(event.target.value)}
+                  onKeyDown={event => {
+                    if (event.key === 'Enter') {
+                      event.preventDefault();
+                      handleAddTrail();
+                    }
+                  }}
+                  placeholder="Nova trilha formativa…"
+                  className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs text-slate-800 outline-none focus:border-[#005BAC] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                />
+                <button
+                  type="button"
+                  onClick={handleAddTrail}
+                  className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-[#E0F2FE] px-2.5 py-1.5 text-xs font-semibold text-[#005BAC] hover:bg-[#cdeafe] dark:bg-[#005BAC]/30 dark:text-[#9bdcff]"
+                >
+                  <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                  Adicionar
+                </button>
+              </div>
+            </div>
+
+            {/* Componentes por Área */}
+            <div className="rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
+              <p className="mb-2 text-xs font-semibold text-slate-800 dark:text-slate-100">Componentes por Área</p>
+              <div className="max-h-48 space-y-2.5 overflow-y-auto pr-1">
+                {knowledgeAreas.map(area => (
+                  <div key={area.id} className="rounded-lg border border-slate-100 bg-slate-50/70 p-2 dark:border-slate-800 dark:bg-slate-950/50">
+                    <p className="mb-1.5 text-[11px] font-semibold text-slate-700 dark:text-slate-200">{area.label}</p>
+                    <div className="mb-1.5 flex flex-wrap gap-1">
+                      {area.components.map(comp => (
+                        <span
+                          key={comp}
+                          className="inline-flex items-center gap-1 rounded-md bg-white px-2 py-0.5 text-[11px] text-slate-700 shadow-2xs dark:bg-slate-800 dark:text-slate-200"
+                        >
+                          <span>{comp}</span>
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveComponent(area.id, comp)}
+                            aria-label={`Remover componente ${comp}`}
+                            className="cursor-pointer rounded p-0.5 text-slate-400 hover:text-rose-600"
+                          >
+                            <Trash2 className="h-2.5 w-2.5" aria-hidden="true" />
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                    <div className="flex gap-1">
+                      <input
+                        type="text"
+                        value={newComponentInputs[area.id] || ''}
+                        onChange={event => setNewComponentInputs(prev => ({ ...prev, [area.id]: event.target.value }))}
+                        onKeyDown={event => {
+                          if (event.key === 'Enter') {
+                            event.preventDefault();
+                            handleAddComponent(area.id);
+                          }
+                        }}
+                        placeholder="Novo componente…"
+                        className="min-w-0 flex-1 rounded-md border border-slate-200 bg-white px-2 py-1 text-[11px] text-slate-800 outline-none focus:border-[#005BAC] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => handleAddComponent(area.id)}
+                        aria-label={`Adicionar componente em ${area.label}`}
+                        className="cursor-pointer rounded-md bg-[#E0F2FE] px-2 py-1 text-[11px] font-semibold text-[#005BAC] hover:bg-[#cdeafe] dark:bg-[#005BAC]/30 dark:text-[#9bdcff]"
+                      >
+                        <Plus className="h-3 w-3" aria-hidden="true" />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
         <div className="flex-1 space-y-3.5 overflow-y-auto px-3 py-3.5 xs:px-4 sm:space-y-4 sm:px-6 sm:py-5">
@@ -475,7 +735,7 @@ export const QuickPlanWizard: React.FC<QuickPlanWizardProps> = ({ onSubmitToChat
                       )}
                     </div>
                     <div className="flex flex-wrap gap-1.5">
-                      {KNOWLEDGE_AREAS.map(area => {
+                      {knowledgeAreas.map(area => {
                         const active = selectedAreas.includes(area.id);
                         const derivedActive = !active && effectiveAreas.includes(area.id);
                         return (
@@ -574,7 +834,7 @@ export const QuickPlanWizard: React.FC<QuickPlanWizardProps> = ({ onSubmitToChat
                     )}
                   </div>
                   <div className="flex flex-wrap gap-1.5">
-                    {FORMATIVE_TRAILS.map(trail => {
+                    {formativeTrails.map(trail => {
                       const active = selectedTrails.includes(trail);
                       return (
                         <button
