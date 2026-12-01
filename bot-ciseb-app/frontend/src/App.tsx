@@ -504,7 +504,11 @@ function AuthenticatedApp({ user }: { user: User }) {
       </Suspense>
       {isDocsOpen && (
         <Suspense fallback={<ModalLoadingFallback />}>
-          <DocsModal isOpen onClose={() => setIsDocsOpen(false)} />
+          <DocsModal
+            isOpen
+            isAdmin={isAdminEmail(user.email || '')}
+            onClose={() => setIsDocsOpen(false)}
+          />
         </Suspense>
       )}
       {isCurriculumOpen && (

@@ -19,8 +19,9 @@ import {
 } from './documentKnowledge.ts';
 import type { DocumentIndex } from './documentKnowledge.ts';
 import { generatePdf } from './pdfExport.ts';
+import { isAdminEmail } from '../shared/authPolicy.ts';
 import { securityLimits, rateLimit, limitConcurrentChats, requireAppCheck, requireInstitutionalIdentity, validateChatPayload, validatePdfPayload, validateCurriculumQuery, validateCurriculumCode } from './security.ts';
-import { isFirebaseAdminConfigured } from './firebaseAdmin.ts';
+import { adminFirestore, isFirebaseAdminConfigured } from './firebaseAdmin.ts';
 import { isValidStructuredPlanningInput } from '../shared/planningSchema.ts';
 import type { PlanningDocumentFormat, StructuredPlanningInput } from '../shared/planningSchema.ts';
 
@@ -114,6 +115,8 @@ const apiRouteMethods: Array<{ matches: (pathname: string) => boolean; methods: 
   { matches: pathname => pathname === '/api/curriculum/skills', methods: ['GET', 'HEAD'] },
   { matches: pathname => /^\/api\/curriculum\/validate\/[^/]+$/.test(pathname), methods: ['GET', 'HEAD'] },
   { matches: pathname => pathname === '/api/export/pdf', methods: ['POST'] },
+  { matches: pathname => pathname === '/api/admin/documents', methods: ['POST'] },
+  { matches: pathname => /^\/api\/admin\/documents\/[^/]+$/.test(pathname), methods: ['DELETE'] },
 ];
 app.use((req, res, next) => {
   const route = apiRouteMethods.find(candidate => candidate.matches(req.path));
@@ -387,20 +390,144 @@ export function normalizeReplyMarkdown(markdown: string): string {
 }
 
 // API: Document lookup and search
-app.get('/api/documents/status', (_req, res) => {
+app.get('/api/documents/status', async (_req, res) => {
   if (!documentIndex) {
     return res.status(503).json({ ready: false, error: 'A base documental ainda não foi carregada.' });
   }
 
+  let customDocuments: Array<{ source: string; title: string; pageCount: number; searchable: boolean; isCustom?: boolean }> = [];
+  if (adminFirestore && isFirebaseAdminConfigured()) {
+    try {
+      const snapshot = await adminFirestore.collection('customDocuments').orderBy('createdAt', 'desc').get();
+      customDocuments = snapshot.docs.map(docSnap => {
+        const data = docSnap.data();
+        return {
+          source: `custom:${docSnap.id}`,
+          title: typeof data.title === 'string' ? data.title : docSnap.id,
+          pageCount: typeof data.pageCount === 'number' ? data.pageCount : 1,
+          searchable: true,
+          isCustom: true,
+        };
+      });
+    } catch {
+      // ignora falha ao listar documentos customizados
+    }
+  }
+
   res.json({
     ready: true,
-    documentCount: documentIndex.sources.length,
+    documentCount: documentIndex.sources.length + customDocuments.length,
     indexedChunkCount: documentIndex.chunks.length,
     sources: documentIndex.sources,
-    documents: documentIndex.documents,
+    documents: [...customDocuments, ...documentIndex.documents],
     sourcesWithoutText: documentIndex.sourcesWithoutText,
     sourcesUnavailable: documentIndex.sourcesUnavailable,
   });
+});
+
+app.post('/api/admin/documents', express.json({ limit: '28mb' }), async (req, res) => {
+  if (!req.identity || !isAdminEmail(req.identity.email)) {
+    return res.status(403).json({ error: 'Acesso restrito a administradores autorizados.' });
+  }
+  if (!isFirebaseAdminConfigured()) {
+    return res.status(503).json({ error: 'Firebase Admin não configurado.' });
+  }
+
+  const rawTitle = typeof req.body?.title === 'string' ? req.body.title.trim() : '';
+  const rawFileName = typeof req.body?.fileName === 'string' ? req.body.fileName.trim() : 'documento.pdf';
+  const rawBase64 = typeof req.body?.base64Pdf === 'string' ? req.body.base64Pdf.trim() : '';
+  if (!rawBase64) {
+    return res.status(400).json({ error: 'Arquivo PDF ausente.' });
+  }
+
+  try {
+    const buffer = Buffer.from(rawBase64, 'base64');
+    if (buffer.length === 0 || buffer.length > 20 * 1024 * 1024) {
+      return res.status(413).json({ error: 'O PDF deve ter até 20 MB.' });
+    }
+
+    const { PDFParse } = await import('pdf-parse');
+    const parser = new PDFParse({ data: buffer });
+    const parsed = await parser.getText();
+    const fullText = (parsed.text || '').replace(/\s+/g, ' ').trim();
+    if (!fullText) {
+      return res.status(400).json({ error: 'Não foi possível extrair texto pesquisável deste PDF.' });
+    }
+
+    const title = rawTitle || rawFileName.replace(/\.pdf$/i, '');
+    const pageCount = Array.isArray(parsed.pages) && parsed.pages.length > 0 ? parsed.pages.length : 1;
+    const chunkSize = 1200;
+    const chunks: string[] = [];
+    for (let i = 0; i < fullText.length && chunks.length < 150; i += chunkSize) {
+      chunks.push(fullText.slice(i, i + chunkSize));
+    }
+
+    if (!adminFirestore || !isFirebaseAdminConfigured()) {
+      return res.status(503).json({ error: 'Firebase Admin não configurado.' });
+    }
+
+    const db = adminFirestore;
+    const docRef = await db.collection('customDocuments').add({
+      title,
+      fileName: rawFileName,
+      pageCount,
+      chunkCount: chunks.length,
+      uploadedBy: req.identity.email,
+      createdAt: new Date(),
+    });
+
+    const batch = db.batch();
+    chunks.forEach((text, index) => {
+      batch.set(docRef.collection('chunks').doc(String(index)), {
+        index,
+        title,
+        text,
+      });
+    });
+    await batch.commit();
+
+    return res.status(201).json({
+      id: docRef.id,
+      source: `custom:${docRef.id}`,
+      title,
+      pageCount,
+      chunkCount: chunks.length,
+    });
+  } catch (error) {
+    console.error(JSON.stringify({ severity: 'ERROR', event: 'admin_document_upload_failed' }));
+    return res.status(500).json({ error: 'Falha ao processar e salvar o documento PDF.' });
+  }
+});
+
+app.delete('/api/admin/documents/:docId', async (req, res) => {
+  if (!req.identity || !isAdminEmail(req.identity.email)) {
+    return res.status(403).json({ error: 'Acesso restrito a administradores autorizados.' });
+  }
+  if (!isFirebaseAdminConfigured()) {
+    return res.status(503).json({ error: 'Firebase Admin não configurado.' });
+  }
+
+  const docId = req.params.docId.replace(/^custom:/, '').trim();
+  if (!docId) {
+    return res.status(400).json({ error: 'ID de documento inválido.' });
+  }
+
+  try {
+    if (!adminFirestore || !isFirebaseAdminConfigured()) {
+      return res.status(503).json({ error: 'Firebase Admin não configurado.' });
+    }
+
+    const db = adminFirestore;
+    const docRef = db.collection('customDocuments').doc(docId);
+    const chunksSnap = await docRef.collection('chunks').get();
+    const batch = db.batch();
+    chunksSnap.docs.forEach(chunkDoc => batch.delete(chunkDoc.ref));
+    batch.delete(docRef);
+    await batch.commit();
+    return res.json({ deleted: true, id: docId });
+  } catch {
+    return res.status(500).json({ error: 'Não foi possível excluir o documento.' });
+  }
 });
 
 app.get('/api/documents/:source', (req, res) => {
