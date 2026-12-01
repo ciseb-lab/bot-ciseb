@@ -7,9 +7,23 @@ export interface PlanningAreaOption {
   components: string[];
 }
 
+export interface PlanningFormatOption {
+  id: string;
+  title: string;
+  desc: string;
+}
+
+export interface PlanningResourceGroup {
+  groupLabel: string;
+  options: Array<{ label: string; value: string }>;
+}
+
 export interface PlanningWizardConfig {
   knowledgeAreas: PlanningAreaOption[];
   formativeTrails: string[];
+  modalities?: string[];
+  formats?: PlanningFormatOption[];
+  resourceGroups?: PlanningResourceGroup[];
 }
 
 const CONFIG_COLLECTION = 'config';
@@ -38,6 +52,38 @@ export async function loadPlanningWizardConfig(): Promise<PlanningWizardConfig |
     ? data.formativeTrails.filter((item): item is string => typeof item === 'string' && item.trim().length > 0)
     : [];
 
+  const modalities = Array.isArray(data?.modalities)
+    ? data.modalities.filter((item): item is string => typeof item === 'string' && item.trim().length > 0)
+    : undefined;
+
+  const formats = Array.isArray(data?.formats)
+    ? data.formats.filter(
+        (item): item is PlanningFormatOption =>
+          Boolean(item) &&
+          typeof item === 'object' &&
+          typeof item.id === 'string' &&
+          typeof item.title === 'string' &&
+          typeof item.desc === 'string',
+      )
+    : undefined;
+
+  const resourceGroups = Array.isArray(data?.resourceGroups)
+    ? data.resourceGroups.filter(
+        (group): group is PlanningResourceGroup =>
+          Boolean(group) &&
+          typeof group === 'object' &&
+          typeof group.groupLabel === 'string' &&
+          Array.isArray(group.options) &&
+          group.options.every(
+            (opt: unknown) =>
+              Boolean(opt) &&
+              typeof opt === 'object' &&
+              typeof (opt as { label?: unknown }).label === 'string' &&
+              typeof (opt as { value?: unknown }).value === 'string',
+          ),
+      )
+    : undefined;
+
   if (knowledgeAreas.length === 0 && formativeTrails.length === 0) {
     return null;
   }
@@ -45,6 +91,9 @@ export async function loadPlanningWizardConfig(): Promise<PlanningWizardConfig |
   return {
     knowledgeAreas,
     formativeTrails,
+    ...(modalities ? { modalities } : {}),
+    ...(formats ? { formats } : {}),
+    ...(resourceGroups ? { resourceGroups } : {}),
   };
 }
 
@@ -59,6 +108,9 @@ export async function savePlanningWizardConfig(
   await setDoc(doc(db, CONFIG_COLLECTION, PLANNING_WIZARD_DOC_ID), {
     knowledgeAreas: config.knowledgeAreas,
     formativeTrails: config.formativeTrails,
+    ...(config.modalities ? { modalities: config.modalities } : {}),
+    ...(config.formats ? { formats: config.formats } : {}),
+    ...(config.resourceGroups ? { resourceGroups: config.resourceGroups } : {}),
     updatedBy,
     updatedAt: serverTimestamp(),
   });

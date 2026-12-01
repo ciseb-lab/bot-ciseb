@@ -1,4 +1,4 @@
-rules_version = '2';
+﻿rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     function isVerifiedInstitutionalUser() {
@@ -23,12 +23,15 @@ service cloud.firestore {
     }
 
     function validPlanningWizardConfig(data) {
-      return data.keys().hasOnly(['knowledgeAreas', 'formativeTrails', 'updatedAt', 'updatedBy'])
+      return data.keys().hasOnly(['knowledgeAreas', 'formativeTrails', 'modalities', 'formats', 'resourceGroups', 'updatedAt', 'updatedBy'])
         && data.keys().hasAll(['knowledgeAreas', 'formativeTrails', 'updatedAt', 'updatedBy'])
         && data.knowledgeAreas is list
         && data.knowledgeAreas.size() <= 200
         && data.formativeTrails is list
         && data.formativeTrails.size() <= 200
+        && (!('modalities' in data) || (data.modalities is list && data.modalities.size() <= 100))
+        && (!('formats' in data) || (data.formats is list && data.formats.size() <= 50))
+        && (!('resourceGroups' in data) || (data.resourceGroups is list && data.resourceGroups.size() <= 50))
         && data.updatedBy is string
         && data.updatedBy.size() > 0
         && data.updatedBy.size() <= 254

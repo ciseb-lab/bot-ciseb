@@ -530,12 +530,12 @@ function AuthenticatedApp({ user }: { user: User }) {
       )}
       {isPlanBuilderOpen && (
         <Suspense fallback={<ModalLoadingFallback />}>
-          <div ref={planBuilderDialogRef} tabIndex={-1} className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/60 p-2 backdrop-blur-xs sm:p-4 lg:p-6" role="dialog" aria-modal="true" aria-label="Estruturar uma proposta">
-            <div className="relative my-auto w-full max-w-3xl xl:max-w-4xl">
+          <div ref={planBuilderDialogRef} tabIndex={-1} className="fixed inset-0 z-50 flex h-dvh w-full flex-col bg-white dark:bg-slate-900" role="dialog" aria-modal="true" aria-label="Estruturar uma proposta">
+            <div className="relative flex h-full w-full flex-col">
               <button
                 type="button"
                 onClick={() => setIsPlanBuilderOpen(false)}
-                className="absolute right-3 top-3 z-20 flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005BAC] sm:right-4 sm:top-4 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
+                className="absolute right-3 top-3 z-20 flex h-9 w-9 cursor-pointer items-center justify-center rounded-[4px] text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005BAC] sm:right-5 sm:top-4 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
                 aria-label="Fechar estruturador"
               >
                 <X className="h-5 w-5" />
