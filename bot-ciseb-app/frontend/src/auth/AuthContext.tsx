@@ -128,12 +128,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     provider.setCustomParameters({ prompt: 'select_account' });
     auth.languageCode = 'pt-BR';
 
-    if (window.matchMedia('(max-width: 640px)').matches) {
-      await signInWithRedirect(auth, provider);
-      return;
+    let credential;
+    try {
+      credential = await signInWithPopup(auth, provider);
+    } catch (error) {
+      const code = (error as { code?: string })?.code;
+      if (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment') {
+        await signInWithRedirect(auth, provider);
+        return;
+      }
+      throw error;
     }
 
-    const credential = await signInWithPopup(auth, provider);
     if (!(await getGoogleInstitutionalUser(credential.user))) {
       try {
         await signOut(auth);
